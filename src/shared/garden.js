@@ -69,4 +69,3 @@ export const vgFind = (hass, config, domains, words) => {
   }
   return ids.find((id) => words.test(label(id))) || null;
 };
-

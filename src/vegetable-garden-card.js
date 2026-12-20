@@ -202,6 +202,46 @@ class VegetableGardenCard extends RcCard {
     this._resize?.disconnect();
     this._fitWidth = undefined;
     if (this._fitFrame) cancelAnimationFrame(this._fitFrame);
+    this._unsub?.();
+    this._unsub = null;
+    this._subId = null;
+  }
+
+  // The to-do list followed live (todo/item/subscribe): every change — an item added, renamed, ticked, its due date
+  // moved — redraws the card. False when the connection cannot subscribe: the list is then fetched (see _fetch).
+  _subscribe(id) {
+    if (this._subId === id) return true;
+    const conn = this._hass?.connection;
+    if (this._noSub || !conn?.subscribeMessage) return false;
+    this._unsub?.();
+    this._subId = id;
+    let p;
+    try {
+      p = Promise.resolve(
+        conn.subscribeMessage(
+          (ev) => {
+            if (this._subId !== id) return;
+            this._todo = { id, items: (ev?.items || []).filter((i) => i && i.status !== "completed"), live: true };
+            this._sig = null;
+            this._render();
+          },
+          { type: "todo/item/subscribe", entity_id: id },
+        ),
+      );
+    } catch {
+      p = Promise.reject();
+    }
+    this._unsub = () => p.then((u) => typeof u === "function" && u()).catch(() => {});
+    p.catch(() => {
+      // An older Home Assistant: no subscription, the list is fetched instead.
+      if (this._subId !== id) return;
+      this._subId = null;
+      this._unsub = null;
+      this._noSub = true;
+      this._sig = null;
+      this._render();
+    });
+    return true;
   }
 
   // The to-do list: `todo`, else found in `area` or by its name, looked for again only when the registry changes.
@@ -221,7 +261,7 @@ class VegetableGardenCard extends RcCard {
   async _fetch() {
     const h = this._hass;
     const id = this._todoId();
-    if (!h?.callWS || !id || this._busy) return;
+    if (!h?.callWS || !id || this._busy || this._subId === id) return;
     this._busy = true;
     const key = h.states[id]?.state;
     try {
@@ -245,7 +285,7 @@ class VegetableGardenCard extends RcCard {
 
   _date(t) {
     try {
-      return vgIntl(Intl.DateTimeFormat, this._lang(), { month: "short", day: "numeric" }).format(new Date(t));
+      return vgIntl(Intl.DateTimeFormat, this._lang(), { month: "short", day: "numeric", timeZone: rcZone(this._hass) }).format(new Date(t));
     } catch {
       return new Date(t).toDateString();
     }
@@ -271,7 +311,7 @@ class VegetableGardenCard extends RcCard {
     const h = this._hass;
     const c = this._config;
     const now = Date.now();
-    const month = new Date(now).getMonth();
+    const month = rcParts(now, rcZone(h)).mo;
     const south = c.hemisphere === "south";
     const dryBelow = Number(c.dry_below ?? 30);
     const beds = (Array.isArray(c.beds) ? c.beds : []).map((b, i) => {
@@ -306,8 +346,10 @@ class VegetableGardenCard extends RcCard {
         }
     const todoId = this._todoId();
     const t = this._todo;
-    // Fetched at first, every VG_REFRESH, and when the list changes (its state is the count of open items).
-    if (todoId && h.callWS && !this._busy && (!t || t.id !== todoId || t.key !== h.states[todoId]?.state)) this._fetch();
+    // Followed live where the connection can subscribe; else fetched at first, every VG_REFRESH, and when the list
+    // changes (its state is the count of open items).
+    const live = !!todoId && this._subscribe(todoId);
+    if (todoId && !live && h.callWS && !this._busy && (!t || t.id !== todoId || t.key !== h.states[todoId]?.state)) this._fetch();
     const items = t && t.id === todoId ? [...t.items] : [];
     items.sort((a, b) => (a.due ? new Date(a.due).getTime() : Infinity) - (b.due ? new Date(b.due).getTime() : Infinity));
     const harvestId = this._harvestId();
@@ -436,14 +478,10 @@ class VegetableGardenCard extends RcCard {
     if (!due) return "";
     // A day alone ("2026-07-15", an all-day item) is that day here, not midnight UTC.
     const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(due);
-    const d = ymd ? new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3])) : new Date(due);
+    const tz = rcZone(this._hass);
+    const d = ymd ? new Date(rcWall(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]), 0, 0, tz)) : new Date(due);
     if (Number.isNaN(d.getTime())) return "";
-    const day = (t) => {
-      const x = new Date(t);
-      x.setHours(0, 0, 0, 0);
-      return x.getTime();
-    };
-    const n = Math.round((day(d.getTime()) - day(now)) / VG_DAY);
+    const n = Math.round((rcDayStart(d.getTime(), tz) - rcDayStart(now, tz)) / VG_DAY);
     if (n < 0) return this._t("due_late");
     if (n === 0) return this._t("due_today");
     if (n === 1) return this._t("due_tomorrow");
@@ -470,7 +508,7 @@ class VegetableGardenCard extends RcCard {
     const stat = (label, value, id, cls = "") => `<button class="st${cls}"${id ? ` data-id="${rcEsc(id)}"` : ""}><span class="sl">${rcEsc(this._t(label))}</span><span class="sv">${rcEsc(value)}</span></button>`;
     const total = m.harvest == null ? "—" : `${this._fmt(m.harvest, m.harvest < 100 ? 1 : 0)} ${m.harvestUnit}`;
     const stats = [stat("this_season", total, m.harvestId, " ok"), m.last && stat("last_harvest", m.last, m.lastId), m.best && stat("best_bed", m.best, m.bestId)].filter(Boolean).join("");
-    const year = new Date(m.now).getFullYear();
+    const year = rcParts(m.now, rcZone(this._hass)).y;
     return `${this._section(this._t("harvest_log", { y: year }), `<div class="sts">${stats}</div>`)}<div class="acts"><button class="btn" data-id="${rcEsc(m.harvestId)}"><ha-icon icon="mdi:basket-outline"></ha-icon><span>${rcEsc(this._t("log_harvest"))}</span></button></div>`;
   }
 
@@ -487,7 +525,7 @@ class VegetableGardenCard extends RcCard {
       m.best,
       m.todoId,
       m.harvestId,
-      new Date(m.now).toDateString(),
+      rcDayStart(m.now, rcZone(this._hass)),
       this._night(),
       this._dark(),
     ];
