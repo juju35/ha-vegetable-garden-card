@@ -1,0 +1,9 @@
+# Changelog
+
+## 1.0.0 - 2026-12-20
+
+### Features
+- **Vegetable Garden Card** (`custom:vegetable-garden-card`): the vegetable garden bed by bed, illustrated. The **season calendar** of the crops of the beds — a row per crop, twelve months coloured *sow*, *grow* or *harvest*, this month marked —, from a catalogue of eighteen crops for a temperate climate (`crops_override` for your own months or crops, `hemisphere: south`); the **care to do** from a Home Assistant to-do list, the soonest due first, ticked from the card; the **harvest log** of the season, the last harvest and the best bed, with *Log a harvest*. The status says *Water today* (a bed's soil moisture under `dry_below`), *Harvest time*, *Growing* or *Resting*.
+- **Illustrated header**: a picket fence, a sunflower and the first three beds drawn with their first crop as it grows this month — sprouts, young plants, then fruiting plants in their cages, root crops or heads bearing their colour —, a dry bed's soil lighter, drops falling from the watering can when watering is due, dimmed with a dark theme.
+- **Vegetable Garden Mini Card** (`custom:vegetable-garden-mini-card`): the garden on two lines — the beds, those ready to harvest, the watering — with a zoom button to the full card.
+- The to-do list and the harvest entity found in `area` or by their name; a visual editor for both cards; light previews in the card picker; 22 languages.
