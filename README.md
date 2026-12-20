@@ -29,7 +29,7 @@ An illustrated Lovelace card for the **vegetable garden**, bed by bed: the seaso
 
 - **Season calendar**: a row per crop of the beds, twelve months coloured *sow*, *grow* or *harvest*, this month marked
 - **Crop catalogue**: tomato, carrot, lettuce, courgette, bean, pea, radish, potato, onion, garlic, leek, spinach, pepper, cucumber, pumpkin, strawberry, beetroot, cabbage — with their months for a temperate climate; `crops_override` changes the months of a crop or adds your own, `hemisphere: south` shifts the year by six months
-- **The care to do**: the open items of a Home Assistant **to-do list** (`todo`), the soonest due first, *late*, *today*, *tomorrow*, *this week* or their date; tick an item to mark it done
+- **The care to do**: the open items of a Home Assistant **to-do list** (`todo`), the soonest due first, *late*, *today*, *tomorrow*, *this week* or their date; tick an item to mark it done. The list is followed live: an item added, renamed, ticked or moved elsewhere shows at once
 - **Harvest log**: the harvest of the season (`harvest`, a sensor, a counter or a number, in kg), the last harvest and the best bed; *Log a harvest* opens the harvest entity to update it
 - **Watering**: a soil moisture sensor per bed (`moisture`); a bed under `dry_below` (30 % by default) turns the card to *Water today*
 - **Status**: *Water today*, *Harvest time* (a crop of a bed is in its harvest month), *Growing* or *Resting* (nothing in season); the subtitle counts the beds and those ready to harvest
