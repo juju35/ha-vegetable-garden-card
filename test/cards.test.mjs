@@ -113,6 +113,40 @@ test("the to-do list is fetched again when it changes", async () => {
   assert.equal(hass.ws.length, before + 1);
 });
 
+test("the to-do list is followed live where the connection subscribes, and unsubscribed when the card leaves", async () => {
+  const hass = makeHass({ now: NOW });
+  let push;
+  let unsubscribed = 0;
+  const subs = [];
+  hass.connection = {
+    subscribeMessage(cb, msg) {
+      subs.push(msg);
+      push = cb;
+      return Promise.resolve(() => unsubscribed++);
+    },
+  };
+  const card = await make("vegetable-garden-card", { beds: BEDS }, hass);
+  assert.deepEqual(json(subs), [{ type: "todo/item/subscribe", entity_id: "todo.garden" }]);
+  assert.ok(!hass.ws.some((m) => m.type === "todo/item/list"), "no fetch while subscribed");
+  push({ items: [{ uid: "x", summary: "Stake the beans", status: "needs_action" }, { uid: "y", summary: "Done", status: "completed" }] });
+  assert.match(html(card), /Stake the beans/);
+  assert.doesNotMatch(html(card), />Done</);
+  // A renamed item, the count unchanged: drawn again.
+  push({ items: [{ uid: "x", summary: "Stake the peas", status: "needs_action" }] });
+  assert.match(html(card), /Stake the peas/);
+  card.disconnectedCallback();
+  await settle();
+  assert.equal(unsubscribed, 1);
+});
+
+test("an older Home Assistant that cannot subscribe: the list is fetched instead", async () => {
+  const hass = makeHass({ now: NOW });
+  hass.connection = { subscribeMessage: () => Promise.reject(new Error("unknown command")) };
+  await make("vegetable-garden-card", { beds: BEDS }, hass);
+  await settle();
+  assert.ok(hass.ws.some((m) => m.type === "todo/item/list" && m.entity_id === "todo.garden"));
+});
+
 test("due labels: late, today, tomorrow, this week, then a date", async () => {
   const card = await make("vegetable-garden-card", { beds: BEDS });
   assert.equal(card._due(new Date(NOW - DAY).toISOString(), NOW), "late");
