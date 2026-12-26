@@ -1,6 +1,6 @@
 {
   "name": "ha-vegetable-garden-card",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Lovelace card for Home Assistant vegetable gardens: plots, sowing and planting calendar, care and harvest log",
   "repository": {
     "type": "git",
