@@ -559,10 +559,10 @@ class VegetableGardenCard extends RcCard {
   }
 
   _bindAfter(root) {
-    for (const b of root.querySelectorAll("[data-id]") || []) b.addEventListener("click", () => rcMoreInfo(this, b.dataset.id));
+    for (const b of root.querySelectorAll("[data-id]") || []) rcOn(b, "click", () => rcMoreInfo(this, b.dataset.id));
     // Ticking an item marks it done in the to-do list; it leaves the card at once.
     for (const b of root.querySelectorAll(".ck[data-uid]") || [])
-      b.addEventListener("click", (ev) => {
+      rcOn(b, "click", (ev) => {
         ev.stopPropagation();
         const id = this._todoId();
         if (!id) return;
@@ -754,7 +754,7 @@ class VegetableGardenMiniCard extends rcMini(VegetableGardenCard, "vegetable-gar
     if (!drawn) return;
     const root = this.shadowRoot;
     if (banner && c.navigation_path) rcBindNav(root.querySelector(".head"), c.navigation_path);
-    for (const el of root.querySelectorAll(".r[data-id]")) if (el.dataset.id) el.addEventListener("click", () => rcMoreInfo(this, el.dataset.id));
+    for (const el of root.querySelectorAll(".r[data-id]")) if (el.dataset.id) rcOn(el, "click", () => rcMoreInfo(this, el.dataset.id));
     this._fitPill();
   }
 }
