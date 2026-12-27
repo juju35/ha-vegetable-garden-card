@@ -541,12 +541,10 @@ class VegetableGardenCard extends RcCard {
           </div>`;
     const dk = this._dark() ? " dk" : "";
     if (m.none) {
-      this._paint(m.state, `${head}<div class="box hint">${rcEsc(this._t("no_beds"))}</div>`, "", dk);
-      this._fitPill();
+      if (this._paint(m.state, `${head}<div class="box hint">${rcEsc(this._t("no_beds"))}</div>`, "", dk)) this._fitPill();
       return;
     }
-    this._paint(m.state, head + this._calendar(m) + this._todoBox(m) + this._harvestBox(m), "", dk);
-    this._fitPill();
+    if (this._paint(m.state, head + this._calendar(m) + this._todoBox(m) + this._harvestBox(m), "", dk)) this._fitPill();
   }
 
   _bindAfter(root) {
@@ -739,9 +737,10 @@ class VegetableGardenMiniCard extends rcMini(VegetableGardenCard, "vegetable-gar
     const c = this._config;
     // `illustration: false`: the plain mini card, like the full card's plain header.
     const banner = c.illustration !== false;
-    if (banner)
-      this._fill(`lvl-${m.state} bn${this._dark() ? " dk" : ""}`, this._banner(m, chips ? `<div class="rs">${chips}</div>` : "", m.none ? "" : status));
-    else this._paintMini({ level: m.state, icon: VG_ICON, status: m.none ? "" : status, chips, cls: this._dark() ? " dk" : "", bindChips: false, title: m.name });
+    const drawn = banner
+      ? this._fill(`lvl-${m.state} bn${this._dark() ? " dk" : ""}`, this._banner(m, chips ? `<div class="rs">${chips}</div>` : "", m.none ? "" : status))
+      : this._paintMini({ level: m.state, icon: VG_ICON, status: m.none ? "" : status, chips, cls: this._dark() ? " dk" : "", bindChips: false, title: m.name });
+    if (!drawn) return;
     const root = this.shadowRoot;
     if (banner && c.navigation_path) rcBindNav(root.querySelector(".head"), c.navigation_path);
     for (const el of root.querySelectorAll(".r[data-id]")) if (el.dataset.id) el.addEventListener("click", () => rcMoreInfo(this, el.dataset.id));
